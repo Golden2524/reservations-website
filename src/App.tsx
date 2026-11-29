@@ -155,7 +155,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="trust-band"><div className="shell trust-inner"><p>Built for clear decisions and dependable reservations.</p><div><strong>12K<span>+</span></strong><small>guest accounts</small></div><div><strong>480<span>+</span></strong><small>listed spaces</small></div><div><strong>98<span>%</span></strong><small>repeat interest</small></div></div></section>
+      <section className="trust-band"><div className="shell trust-inner"><p>Built for clear decisions and dependable reservations.</p><div><strong>Live</strong><small>availability checks</small></div><div><strong>Reviewed</strong><small>host onboarding</small></div><div><strong>Secure</strong><small>booking records</small></div></div></section>
 
       <section id="explore" className="explore shell">
         <div className="section-heading"><div><p className="kicker">LIVE CATALOGUE{nearbyLocation ? ' · NEAR YOU' : activeLocation ? ` · ${activeLocation.toUpperCase()}` : ''}</p><h2>Available <em>for your stay.</em></h2><small className="catalogue-dates">Available for {activeCheckIn} to {activeCheckOut} · {guests} guest{guests > 1 ? 's' : ''}</small></div><a href="#top" onClick={() => document.getElementById('top')?.scrollIntoView({ behavior: 'smooth' })}>Change search <ArrowRight size={18}/></a></div>
