@@ -25,8 +25,10 @@ const spaces: Space[] = [
   { name: 'Axis Health', kind: 'Specialist clinic', place: 'Lekki Phase 1, Lagos', price: 18000, image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=85', status: 'Next slot: 10:30', seats: '45 min session' },
 ]
 
-const dates = ['MON 14', 'TUE 15', 'WED 16', 'THU 17', 'FRI 18']
 const dateValue = (offset: number) => { const day = new Date(); day.setDate(day.getDate() + offset); return day.toISOString().slice(0, 10) }
+const addDays = (date: string, amount: number) => { const [year, month, day] = date.split('-').map(Number); return new Date(Date.UTC(year, month - 1, day + amount)).toISOString().slice(0, 10) }
+const daysBetween = (start: string, end: string) => Math.max(1, Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000))
+const dateButtonLabel = (date: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`)).toUpperCase()
 const liveImages: Record<string, string> = {
   'aso-view-courtyard': 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85',
   'maple-house-kuje': 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85',
@@ -37,7 +39,6 @@ const countryFromTimeZone = () => ({ 'Africa/Lagos': 'NG', 'Africa/Accra': 'GH',
 const asLiveSpace = (property: Property): Space => { const photos = property.photo_urls?.length ? property.photo_urls : [liveImages[property.slug] ?? spaces[0].image]; const reviews = Number(property.review_count) || 0; const rating = Number(property.average_rating) || 0; return { name: property.name, kind: 'Accommodation', place: `${property.area}, ${property.city}, ${countryName(property.country_code)}`, price: property.from_nightly_rate_naira, image: photos[0], photos, status: reviews ? `${rating.toFixed(1)} ★ · ${reviews} verified review${reviews === 1 ? '' : 's'}` : 'New on ReserveFlow', seats: `Up to ${property.maximum_guests} guests`, slug: property.slug, maxGuests: property.maximum_guests } }
 
 export default function App() {
-  const [selectedDate, setSelectedDate] = useState(1)
   const [guests, setGuests] = useState(2)
   const [selectedSpace, setSelectedSpace] = useState<Space | null>(null)
   const [saved, setSaved] = useState<string[]>([])
@@ -65,7 +66,12 @@ export default function App() {
   const [account, setAccount] = useState<{ accessToken: string; user: { firstName: string; lastName: string; email: string; role: string } } | null>(() => {
     try { return JSON.parse(sessionStorage.getItem('reserveflow.account') ?? 'null') } catch { return null }
   })
-  const availability = useMemo(() => 34 - selectedDate * 3, [selectedDate])
+  const dateStrip = useMemo(() => Array.from({ length: 5 }, (_, index) => addDays(activeCheckIn, index)), [activeCheckIn])
+  const availabilitySummary = catalogueState === 'loading'
+    ? 'Checking availability'
+    : catalogueState === 'ready'
+      ? `${liveSpaces.length} matching ${liveSpaces.length === 1 ? 'stay' : 'stays'}`
+      : 'Availability temporarily unavailable'
 
   useEffect(() => {
     if (!notice) return
@@ -99,6 +105,16 @@ export default function App() {
     if (checkInQuery >= checkOutQuery) { setNotice('Choose a check-out date after your check-in date.'); return }
     setNearbyLocation(null); setActiveLocation(locationQuery); setActiveCheckIn(checkInQuery); setActiveCheckOut(checkOutQuery)
     document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  const selectCatalogueDate = (checkIn: string) => {
+    const checkOut = addDays(checkIn, daysBetween(activeCheckIn, activeCheckOut))
+    setCheckInQuery(checkIn); setCheckOutQuery(checkOut)
+    setActiveCheckIn(checkIn); setActiveCheckOut(checkOut)
+  }
+  const shiftCatalogueDates = (amount: number) => {
+    const nextCheckIn = addDays(activeCheckIn, amount)
+    if (nextCheckIn < dateValue(1)) return
+    selectCatalogueDate(nextCheckIn)
   }
   const findNearby = () => {
     if (!navigator.geolocation) { setNotice('This browser does not support location access. Search by city or area instead.'); return }
@@ -134,7 +150,7 @@ export default function App() {
         <div className="hero-visual">
           <div className="hero-photo"><img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1800&q=85" alt="Modern home with a pool" /><div className="photo-tint" /></div>
           <div className="floating-card score-card"><span className="mini-icon"><Sparkles size={15}/></span><div><small>Guest favourite</small><strong>4.98 <span>★</span></strong></div></div>
-          <div className="floating-card availability-card"><span className="live-dot"/><div><small>Live availability</small><strong>{availability} spaces open today</strong></div></div>
+          <div className="floating-card availability-card"><span className="live-dot"/><div><small>Live availability</small><strong>{availabilitySummary}</strong></div></div>
           <div className="location-chip"><MapPin size={15}/> {nearbyLocation ? 'Verified stays near you' : activeLocation ? `${activeLocation}, ${countryName(countryCode)}` : `Explore ${countryName(countryCode)}`}</div>
         </div>
       </section>
@@ -143,7 +159,7 @@ export default function App() {
 
       <section id="explore" className="explore shell">
         <div className="section-heading"><div><p className="kicker">LIVE CATALOGUE{nearbyLocation ? ' · NEAR YOU' : activeLocation ? ` · ${activeLocation.toUpperCase()}` : ''}</p><h2>Available <em>for your stay.</em></h2><small className="catalogue-dates">Available for {activeCheckIn} to {activeCheckOut} · {guests} guest{guests > 1 ? 's' : ''}</small></div><a href="#top" onClick={() => document.getElementById('top')?.scrollIntoView({ behavior: 'smooth' })}>Change search <ArrowRight size={18}/></a></div>
-        <div className="date-strip"><button className="date-arrow">‹</button>{dates.map((date, index) => <button key={date} onClick={() => setSelectedDate(index)} className={selectedDate === index ? 'date active' : 'date'}>{date}</button>)}<button className="date-arrow">›</button></div>
+        <div className="date-strip" aria-label="Choose a check-in date"><button className="date-arrow" onClick={() => shiftCatalogueDates(-1)} disabled={addDays(activeCheckIn, -1) < dateValue(1)} aria-label="Show earlier check-in dates">‹</button>{dateStrip.map((date) => <button key={date} onClick={() => selectCatalogueDate(date)} className={date === activeCheckIn ? 'date active' : 'date'} aria-label={`Search stays from ${date}`}>{dateButtonLabel(date)}</button>)}<button className="date-arrow" onClick={() => shiftCatalogueDates(1)} aria-label="Show later check-in dates">›</button></div>
         <div className="space-grid">
           {(catalogueState === 'ready' ? liveSpaces : spaces).map((space) => <article className="space-card" key={space.name}>
             <div className="space-image"><img src={space.image} alt={space.name} /><span className="pill">{space.kind}</span><button aria-label={`${saved.includes(space.name) ? 'Remove' : 'Save'} ${space.name}`} className={saved.includes(space.name) ? 'save saved' : 'save'} onClick={() => { toggleSaved(space.name); setNotice(saved.includes(space.name) ? `${space.name} removed from saved spaces.` : `${space.name} saved for later.`) }}><Heart size={18} fill={saved.includes(space.name) ? 'currentColor' : 'none'} /></button><div className="image-status"><span className="live-dot"/>{space.status}</div></div>
