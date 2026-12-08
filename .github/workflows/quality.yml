@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm ci
@@ -40,3 +40,5 @@ jobs:
         working-directory: api
       - run: npm run test:auth
         working-directory: api
+        env:
+          JWT_ACCESS_SECRET: reserveflow-ci-test-secret-at-least-32-characters
