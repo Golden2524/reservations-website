@@ -19,6 +19,24 @@ ReserveFlow is a Kuje-first, city-searchable multi-vendor accommodation marketpl
 - A live guest reservation dashboard, showing only the signed-in guest's reservations
 - Netlify frontend deployment and Render API deployment
 
+## Product screenshots
+
+<p align="center">
+  <img src="./docs/screenshots/homepage.png" alt="ReserveFlow homepage" width="860" />
+</p>
+
+<p align="center"><em>Homepage — location, dates, guests, and search controls.</em></p>
+
+| Catalogue | Availability dates |
+| --- | --- |
+| ![ReserveFlow catalogue](./docs/screenshots/catalogue.png) | ![ReserveFlow availability date selection](./docs/screenshots/availability-calendar.png) |
+| Reviewed listing formats and search results. | Date-aware availability selection for a stay. |
+
+| Guest dashboard | Mobile view |
+| --- | --- |
+| ![ReserveFlow guest dashboard](./docs/screenshots/guest-dashboard.png) | ![ReserveFlow mobile homepage](./docs/screenshots/mobile-homepage.png) |
+| Privacy-safe guest reservation workspace. | Responsive homepage at a mobile viewport. |
+
 ## Planned production architecture
 
 ```text
